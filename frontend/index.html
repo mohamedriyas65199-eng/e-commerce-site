@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1F4D3A">
+<title>Northlane — Everyday Goods Store</title>
+<meta name="description" content="Northlane demo e-commerce store: bags, watches, shoes and everyday goods. Built by Mohamed Riyas A with Django REST and vanilla JavaScript.">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#mainContent">Skip to products</a>
+<div class="topbar">Free shipping on orders above ₹999 · Cash on Delivery available · Demo store, test payments only</div>
+<header class="site-header">
+  <a class="brand" href="#" id="brandLink">Northlane<span>.</span></a>
+  <nav class="main-nav">
+    <button type="button" class="nav-btn" data-view="shop">Shop</button>
+    <button type="button" class="nav-btn" data-view="orders">My Orders</button>
+    <button type="button" class="nav-btn hidden" id="adminNavBtn" data-view="admin">Admin</button>
+  </nav>
+  <div class="header-right">
+    <span id="userLabel" class="muted"></span>
+    <button type="button" class="btn btn-ghost" id="authBtn">Log in</button>
+    <button type="button" class="btn btn-dark" id="cartBtn">Cart <span id="cartCount" class="cart-count">0</span></button>
+  </div>
+</header>
+
+<main class="wrap" id="mainContent">
+  <section id="shopView">
+    <p class="eyebrow">Everyday goods, honestly priced</p>
+    <h1>Things you use<br>every day, done well.</h1>
+    <p class="lede">Bags, watches, shoes and home essentials from our small demo catalog. Add to cart, check out, and track your order from placed to delivered.</p>
+    <div class="toolbar">
+      <input id="searchInput" type="search" placeholder="Search products…" aria-label="Search products">
+      <select id="categorySelect" aria-label="Filter by category"><option value="">All categories</option></select>
+      <select id="sortSelect" aria-label="Sort products">
+        <option value="name">Sort: Name</option>
+        <option value="price_low">Price: Low to High</option>
+        <option value="price_high">Price: High to Low</option>
+        <option value="rating">Top rated</option>
+      </select>
+    </div>
+    <p id="shopStatus" class="muted" aria-live="polite">Loading products… first load can take up to a minute while the free server wakes up.</p>
+    <div id="productGrid" class="product-grid"></div>
+    <p id="emptyShop" class="empty hidden">No products match your search.</p>
+  </section>
+
+  <section id="authView" class="hidden">
+    <p class="eyebrow">Account</p>
+    <h1>Welcome back.</h1>
+    <div class="card auth-card">
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabLogin">Log in</button>
+        <button type="button" class="tab" id="tabRegister">Register</button>
+      </div>
+      <form id="loginForm">
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="btn btn-dark btn-block" type="submit">Log in</button>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label>Name<input name="first_name" autocomplete="name"></label>
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Email<input name="email" type="email" autocomplete="email"></label>
+        <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+        <p class="hint">At least 8 characters, not only numbers.</p>
+        <button class="btn btn-dark btn-block" type="submit">Create account</button>
+      </form>
+      <p id="authError" class="error" role="alert"></p>
+    </div>
+  </section>
+
+  <section id="cartView" class="hidden">
+    <p class="eyebrow">Your cart</p>
+    <h1>Cart &amp; checkout</h1>
+    <div class="cart-layout">
+      <div>
+        <ul id="cartList" class="cart-list"></ul>
+        <p id="emptyCart" class="empty hidden">Your cart is empty. <button type="button" class="link-btn" id="continueShoppingBtn">Continue shopping</button></p>
+        <div class="card totals-card">
+          <div class="row"><span>Subtotal</span><strong id="cartSubtotal">₹0</strong></div>
+          <div class="row"><span>Shipping</span><strong id="cartShipping">₹0</strong></div>
+          <p class="hint" id="freeShipHint"></p>
+          <div class="row total-row"><span>Total</span><strong id="cartTotal">₹0</strong></div>
+        </div>
+      </div>
+      <form id="checkoutForm" class="card">
+        <h2>Delivery details</h2>
+        <label>Full name<input id="coName" required></label>
+        <label>Phone<input id="coPhone" required inputmode="tel" placeholder="10-digit mobile"></label>
+        <label>Address<textarea id="coAddress" rows="2" required></textarea></label>
+        <div class="form-row">
+          <label>City<input id="coCity" required></label>
+          <label>Pincode<input id="coPincode" required inputmode="numeric" maxlength="6" placeholder="621212"></label>
+        </div>
+        <h2>Payment</h2>
+        <label class="radio"><input type="radio" name="pay" value="cod" checked> Cash on Delivery</label>
+        <label class="radio"><input type="radio" name="pay" value="test_upi"> UPI <span class="tag">TEST MODE</span></label>
+        <label class="radio"><input type="radio" name="pay" value="test_card"> Card <span class="tag">TEST MODE</span></label>
+        <p class="hint">Test mode only — no real money moves. A demo transaction ID is generated.</p>
+        <button class="btn btn-dark btn-block" type="submit" id="placeOrderBtn">Place order</button>
+        <p id="checkoutError" class="error" role="alert"></p>
+        <p id="checkoutSuccess" class="success" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="ordersView" class="hidden">
+    <p class="eyebrow">Order tracking</p>
+    <h1>My orders</h1>
+    <p id="ordersStatus" class="muted" aria-live="polite"></p>
+    <div id="ordersList"></div>
+    <p id="emptyOrders" class="empty hidden">No orders yet. Your placed orders will appear here with tracking.</p>
+  </section>
+
+  <section id="adminView" class="hidden">
+    <p class="eyebrow">Admin dashboard</p>
+    <h1>Store admin</h1>
+    <div class="stats" id="adminStats">
+      <div class="stat"><span id="statProducts">0</span><small>Products</small></div>
+      <div class="stat"><span id="statOrders">0</span><small>Orders</small></div>
+      <div class="stat"><span id="statRevenue">₹0</span><small>Revenue</small></div>
+      <div class="stat"><span id="statCustomers">0</span><small>Customers</small></div>
+      <div class="stat"><span id="statLowStock">0</span><small>Low stock</small></div>
+    </div>
+    <div class="tabs admin-tabs">
+      <button type="button" class="tab active" data-admin-tab="orders">Orders</button>
+      <button type="button" class="tab" data-admin-tab="products">Products</button>
+      <button type="button" class="tab" data-admin-tab="customers">Customers</button>
+    </div>
+    <div id="adminOrdersPane">
+      <div id="adminOrdersList"></div>
+      <p id="emptyAdminOrders" class="empty hidden">No orders yet.</p>
+    </div>
+    <div id="adminProductsPane" class="hidden">
+      <form id="productForm" class="card">
+        <h2 id="productFormTitle">Add product</h2>
+        <input type="hidden" id="pfId">
+        <div class="form-row">
+          <label>Name<input id="pfName" required maxlength="160"></label>
+          <label>Category<input id="pfCategory" required maxlength="60" placeholder="Bags"></label>
+        </div>
+        <label>Description<textarea id="pfDescription" rows="2"></textarea></label>
+        <div class="form-row">
+          <label>Price (₹)<input id="pfPrice" type="number" min="1" step="0.01" required></label>
+          <label>Compare price (₹)<input id="pfCompare" type="number" min="0" step="0.01"></label>
+          <label>Stock<input id="pfStock" type="number" min="0" step="1" required></label>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-dark" type="submit" id="pfSaveBtn">Add product</button>
+          <button class="btn btn-ghost hidden" type="button" id="pfCancelBtn">Cancel edit</button>
+        </div>
+        <p id="productError" class="error" role="alert"></p>
+      </form>
+      <div id="adminProductsList"></div>
+    </div>
+    <div id="adminCustomersPane" class="hidden">
+      <div id="adminCustomersList"></div>
+      <p id="emptyAdminCustomers" class="empty hidden">No customers registered yet.</p>
+    </div>
+  </section>
+</main>
+
+<div id="productModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close">×</button>
+    <div id="modalTile" class="product-tile big"></div>
+    <p class="tag" id="modalCategory"></p>
+    <h2 id="modalName"></h2>
+    <p class="muted" id="modalRating"></p>
+    <p id="modalDescription"></p>
+    <p class="price-line"><strong id="modalPrice"></strong> <s id="modalCompare" class="muted"></s></p>
+    <p class="hint" id="modalStock"></p>
+    <button type="button" class="btn btn-dark btn-block" id="modalAddBtn">Add to cart</button>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <span>Northlane — demo store built by Mohamed Riyas A</span>
+  <span>Django REST API + HTML/CSS/JavaScript · Test payments only</span>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

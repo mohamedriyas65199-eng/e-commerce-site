@@ -4,6 +4,12 @@ const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
 const money = (v) => inr.format(Number(v || 0));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initials = (name) => name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const slugify = (name) => String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const productImageSrc = (p) => p?.image_url || `images/${p?.slug || slugify(p?.name)}.jpg`;
+const tileHtml = (p, cls = "product-tile", extra = "") =>
+  `<div class="${cls}" ${extra} style="background:${esc(p.colour || "#243B53")}">` +
+  `<span class="tile-initials" aria-hidden="true">${esc(initials(p.name || "?"))}</span>` +
+  `<img class="product-img" src="${esc(productImageSrc(p))}" alt="${esc(p.name || "Product")}" loading="lazy" decoding="async" onerror="this.remove()"></div>`;
 const FREE_ABOVE = 999, SHIP_FEE = 79;
 const STEPS = ["placed", "confirmed", "shipped", "delivered"];
 
@@ -49,7 +55,7 @@ function addToCart(product, qty = 1) {
   if (next > product.stock) { alert(`Only ${product.stock} in stock for ${product.name}.`); return; }
   if (line) line.quantity = next;
   else cart.push({ product_id: product.id, name: product.name, price: Number(product.price),
-                   colour: product.colour, stock: product.stock, quantity: qty });
+                   colour: product.colour, slug: product.slug || slugify(product.name), image_url: product.image_url || "", stock: product.stock, quantity: qty });
   saveCart();
   $("cartBtn").textContent = "Added ✓ Cart ";
   const badge = document.createElement("span");
@@ -84,7 +90,7 @@ function renderProducts() {
     const off = p.compare_price && Number(p.compare_price) > Number(p.price)
       ? Math.round((1 - p.price / p.compare_price) * 100) : 0;
     return `<article class="product-card">
-      <div class="product-tile" data-open="${p.id}" style="background:${esc(p.colour)}">${esc(initials(p.name))}</div>
+      ${tileHtml(p, "product-tile", `data-open="${p.id}"`)}
       <div class="product-body">
         <span class="tag">${esc(p.category)}</span>
         <div class="product-name" data-open="${p.id}">${esc(p.name)}</div>
@@ -106,7 +112,8 @@ function openProduct(p) {
   if (!p) return;
   modalProduct = p;
   $("modalTile").style.background = p.colour;
-  $("modalTile").textContent = initials(p.name);
+  $("modalTile").innerHTML = `<span class="tile-initials" aria-hidden="true">${esc(initials(p.name))}</span>` +
+    `<img class="product-img" src="${esc(productImageSrc(p))}" alt="${esc(p.name)}" decoding="async" onerror="this.remove()">`;
   $("modalCategory").textContent = p.category;
   $("modalName").textContent = p.name;
   $("modalRating").textContent = `★ ${p.rating} rating`;
@@ -128,7 +135,7 @@ function cartTotals() {
 function renderCart() {
   $("emptyCart").classList.toggle("hidden", cart.length > 0);
   $("cartList").innerHTML = cart.map((i) => `<li class="cart-item">
-      <div class="cart-thumb" style="background:${esc(i.colour)}">${esc(initials(i.name))}</div>
+      ${tileHtml(i, "cart-thumb")}
       <div class="cart-main"><strong>${esc(i.name)}</strong>
         <div class="muted">${money(i.price)} each</div></div>
       <div class="qty">
@@ -264,6 +271,7 @@ async function loadAdmin() {
       }));
     adminProducts = prods;
     $("adminProductsList").innerHTML = prods.map((p) => `<div class="admin-row">
+        ${tileHtml(p, "cart-thumb admin-thumb")}
         <div><strong>${esc(p.name)}</strong>
           <div class="muted">${esc(p.category)} · ${money(p.price)} · Stock ${p.stock}${p.is_active ? "" : " · Inactive"}</div></div>
         <div>
